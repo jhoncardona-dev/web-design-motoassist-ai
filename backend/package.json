@@ -1,0 +1,19 @@
+{
+  "name": "motoassist-ai",
+  "version": "1.0.0",
+  "description": "Sistema inteligente de reservas y mantenimiento para motocicletas con Gemini AI",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "dotenv": "^16.0.0",
+    "express": "^5.0.0",
+    "googleapis": "^190.0.0",
+    "groq-sdk": "^1.6.0"
+  }
+}
