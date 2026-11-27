@@ -134,6 +134,8 @@ La API escribe las pestañas `Motocicletas`, `Reservas`, `Mantenimientos` y `Res
 
 GitHub Flow propuesto: rama `feature/...` desde `main`, cambios acotados, PR hacia `main`, revisión por otra persona, CI aprobada y merge. El workflow se encuentra en `.github/workflows/ci.yml`; no hay una ejecución remota disponible aún. La carpeta entregada actualmente no es un repositorio Git; configura el remoto público bajo el nombre `web-design-motoassist-ai` y captura ramas, PR, revisión, merge y CI cuando existan de verdad.
 
+Los participantes y tareas de evidencia propuestas están en [`docs/colaboracion-github.md`](docs/colaboracion-github.md). Los commits se atribuyen a sus autores reales.
+
 ## Evidencia académica
 
 - Cumplimiento, pesos y estado por criterio: [`docs/cumplimiento-rubrica.md`](docs/cumplimiento-rubrica.md).
