@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env
+backend/src/data/*.tmp
+backend/src/data/*.bak
+backend/src/data/*.json
+coverage/
+dist/
+.DS_Store
+Thumbs.db
+.DS_Store
+Thumbs.db
