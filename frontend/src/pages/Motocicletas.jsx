@@ -21,6 +21,7 @@ import {
     actualizarMotocicleta,
     eliminarMotocicleta
 } from "../services/motocicletaService";
+import { solicitarAPI } from "../services/apiService";
 
 export default function Motocicletas() {
 
@@ -220,6 +221,21 @@ export default function Motocicletas() {
             const motocicletaGuardada =
                 respuesta.datos.datos;
 
+            // Refresh the Sheets report after a successful motorcycle change.
+            // A Sheets outage must not undo the local motorcycle save.
+            let avisoSheets = "";
+            try {
+                const sincronizacion = await solicitarAPI(
+                    "/google-sheets/exportar",
+                    { method: "POST", body: JSON.stringify({}), tiempoMaximo: 30000 }
+                );
+                if (!sincronizacion.correcto) {
+                    avisoSheets = " No se pudo actualizar Google Sheets; reintenta la exportación desde Mantenimientos.";
+                }
+            } catch {
+                avisoSheets = " No se pudo actualizar Google Sheets; reintenta la exportación desde Mantenimientos.";
+            }
+
             if (motocicletaEditar) {
 
                 setMotocicletas(anteriores =>
@@ -237,7 +253,7 @@ export default function Motocicletas() {
                 );
 
                 setAviso(
-                    "Motocicleta actualizada correctamente."
+                    `Motocicleta actualizada correctamente.${avisoSheets}`
                 );
 
             } else {
@@ -251,7 +267,7 @@ export default function Motocicletas() {
                 ]);
 
                 setAviso(
-                    "Motocicleta registrada correctamente."
+                    `Motocicleta registrada correctamente.${avisoSheets}`
                 );
 
             }
@@ -325,10 +341,17 @@ export default function Motocicletas() {
                 )
 
             );
-
-            setAviso(
-                "Motocicleta eliminada correctamente."
-            );
+            try {
+                const sincronizacion = await solicitarAPI(
+                    "/google-sheets/exportar",
+                    { method: "POST", body: JSON.stringify({}), tiempoMaximo: 30000 }
+                );
+                setAviso(sincronizacion.correcto
+                    ? "Motocicleta eliminada y Google Sheets actualizado."
+                    : "Motocicleta eliminada, pero Sheets no se actualizó. Reintenta desde Mantenimientos.");
+            } catch {
+                setAviso("Motocicleta eliminada, pero Sheets no se actualizó. Reintenta desde Mantenimientos.");
+            }
 
         } catch (error) {
 
