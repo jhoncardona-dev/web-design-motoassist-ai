@@ -4,3 +4,4 @@ const router = express.Router();
 router.get("/estado", estado);
 router.post("/exportar", exportar);
 export default router;
+
