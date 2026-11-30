@@ -36,7 +36,13 @@ export function construirTablasReporte({ motos, reservas, mantenimientos, histor
         { range: "Motocicletas!A1", values: [["Referencia", "Marca", "Modelo", "Año", "Kilometraje"], ...motos.map(m => [anonimos.get(m.placa), m.marca, m.modelo, m.anio, m.kilometraje])] },
         { range: "Reservas!A1", values: [["ID", "Referencia", "Fecha", "Hora", "Estado"], ...reservas.map(r => [r.id, anonimos.get(r.placa) ?? "MOTOCICLETA-ELIMINADA", r.fecha, r.hora, r.estado])] },
         { range: "Mantenimientos!A1", values: [["ID", "Referencia", "Fecha", "Tipo", "Kilometraje", "Costo COP", "Próxima revisión"], ...mantenimientos.map(m => [m.id, anonimos.get(m.placa) ?? "MOTOCICLETA-ELIMINADA", m.fecha, m.tipo, m.kilometraje, m.costo ?? "", m.proximaRevision ?? ""])] },
-        { range: "'Resumen análisis'!A1", values: [["ID", "Fecha", "Marca", "Modelo", "Nivel de riesgo", "Proveedores disponibles", "Requiere revisión profesional"], ...historial.map(h => [h.id, h.fecha, h.motocicleta.marca, h.motocicleta.modelo, h.nivelRiesgo, h.proveedoresDisponibles, h.requiereRevisionProfesional ? "Sí" : "No"])] }
+        { range: "'Resumen análisis'!A1", values: [["ID", "Fecha", "Tipo de análisis", "Marca", "Modelo", "Nivel de riesgo", "Sistemas posibles", "Conclusión preventiva", "Proveedores disponibles", "Requiere revisión profesional"], ...historial.map(h => {
+            const analisis = h.resultado?.analisis ?? {};
+            const sistemas = h.sistemasPosibles?.length
+                ? h.sistemasPosibles.map(s => typeof s === "string" ? s : s.nombre).filter(Boolean)
+                : (analisis.posiblesCausas ?? []).map(c => c.nombre).filter(Boolean);
+            return [h.id, h.fecha, h.tipo ?? h.resultado?.proveedor ?? "", h.motocicleta?.marca ?? "", h.motocicleta?.modelo ?? "", h.nivelRiesgo ?? analisis.nivelRiesgo ?? "", sistemas.join(", "), analisis.conclusion ?? h.recomendacion ?? "", h.proveedoresDisponibles ?? "", h.requiereRevisionProfesional ? "Sí" : "No"];
+        })] }
     ];
 }
 
