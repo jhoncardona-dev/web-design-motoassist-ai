@@ -6,9 +6,15 @@ import { solicitarAPI } from "../services/apiService";
 const inicial = { placa: "", fecha: new Date().toLocaleDateString("en-CA"), tipo: "Cambio de aceite", kilometraje: "", descripcion: "", costo: "", taller: "", proximaRevision: "" };
 const tipos = ["Cambio de aceite", "Revisión general", "Filtro de aire", "Cadena", "Frenos", "Llantas", "Repuestos", "Otros"];
 
+function extraerListaMotocicletas(respuesta) {
+    const datos = respuesta?.datos;
+    const posiblesListas = [datos, datos?.datos, datos?.motocicletas];
+    return posiblesListas.find(Array.isArray) ?? [];
+}
+
 export default function Mantenimientos() {
     const [motos, setMotos] = useState([]); const [filas, setFilas] = useState([]); const [form, setForm] = useState(inicial); const [filtro, setFiltro] = useState(""); const [mensaje, setMensaje] = useState(""); const [error, setError] = useState(""); const [cargando, setCargando] = useState(true); const [exportando, setExportando] = useState(false); const [edicion, setEdicion] = useState(null);
-    async function cargar() { try { const [m, r] = await Promise.all([listarMotocicletas(), solicitarAPI("/mantenimientos")]); if (!m.correcto) throw new Error("No fue posible consultar las motocicletas."); setMotos(m.datos ?? []); if (!r.correcto) throw new Error("No fue posible consultar los mantenimientos."); setFilas(r.datos.mantenimientos); } catch (e) { setError(e.message); } finally { setCargando(false); } }
+    async function cargar() { try { const [m, r] = await Promise.all([listarMotocicletas(), solicitarAPI("/mantenimientos")]); if (!m.correcto) throw new Error("No fue posible consultar las motocicletas."); setMotos(extraerListaMotocicletas(m)); if (!r.correcto) throw new Error("No fue posible consultar los mantenimientos."); setFilas(Array.isArray(r.datos?.mantenimientos) ? r.datos.mantenimientos : []); } catch (e) { setError(e.message); } finally { setCargando(false); } }
     useEffect(() => {
         let vigente = true;
         Promise.all([listarMotocicletas(), solicitarAPI("/mantenimientos")])
@@ -16,16 +22,16 @@ export default function Mantenimientos() {
                 if (!vigente) return;
                 if (!m.correcto) throw new Error("No fue posible consultar las motocicletas.");
                 if (!r.correcto) throw new Error("No fue posible consultar los mantenimientos.");
-                setMotos(m.datos ?? []);
-                setFilas(r.datos.mantenimientos);
+                setMotos(extraerListaMotocicletas(m));
+                setFilas(Array.isArray(r.datos?.mantenimientos) ? r.datos.mantenimientos : []);
             })
             .catch(e => { if (vigente) setError(e.message); })
             .finally(() => { if (vigente) setCargando(false); });
         return () => { vigente = false; };
     }, []);
-    async function guardar(e) { e.preventDefault(); setError(""); setMensaje(""); try { const r = await solicitarAPI(edicion ? `/mantenimientos/${encodeURIComponent(edicion)}` : "/mantenimientos", { method: edicion ? "PUT" : "POST", body: JSON.stringify({ ...form, kilometraje: Number(form.kilometraje), costo: form.costo === "" ? null : Number(form.costo) }) }); if (!r.correcto) throw new Error(r.datos.mensaje || r.datos.error); setMensaje(edicion ? "Mantenimiento actualizado." : "Mantenimiento registrado."); setEdicion(null); setForm({ ...inicial, placa: form.placa }); await cargar(); } catch (err) { setError(err.message); } }
+    async function guardar(e) { e.preventDefault(); setError(""); setMensaje(""); try { const r = await solicitarAPI(edicion ? `/mantenimientos/${encodeURIComponent(edicion)}` : "/mantenimientos", { method: edicion ? "PUT" : "POST", body: JSON.stringify({ ...form, kilometraje: Number(form.kilometraje), costo: form.costo === "" ? null : Number(form.costo) }) }); if (!r.correcto) throw new Error(r.datos.mensaje || r.datos.error); setMensaje(`${edicion ? "Mantenimiento actualizado." : "Mantenimiento registrado."}${r.datos.avisoSheets ? ` ${r.datos.avisoSheets}` : " Reporte de Sheets actualizado."}`); setEdicion(null); setForm({ ...inicial, placa: form.placa }); await cargar(); } catch (err) { setError(err.message); } }
     function editar(f) { setEdicion(f.id); setForm({ placa: f.placa, fecha: f.fecha, tipo: f.tipo, kilometraje: String(f.kilometraje), descripcion: f.descripcion, costo: f.costo == null ? "" : String(f.costo), taller: f.taller ?? "", proximaRevision: f.proximaRevision ?? "" }); setError(""); setMensaje(""); window.scrollTo({ top: 0, behavior: "smooth" }); }
-    async function borrar(id) { if (!window.confirm("¿Eliminar este registro de mantenimiento?")) return; try { const r = await solicitarAPI(`/mantenimientos/${encodeURIComponent(id)}`, { method: "DELETE" }); if (!r.correcto) throw new Error(r.datos.error); await cargar(); } catch (e) { setError(e.message); } }
+    async function borrar(id) { if (!window.confirm("¿Eliminar este registro de mantenimiento?")) return; try { const r = await solicitarAPI(`/mantenimientos/${encodeURIComponent(id)}`, { method: "DELETE" }); if (!r.correcto) throw new Error(r.datos.error); setMensaje(r.datos.avisoSheets ?? "Mantenimiento eliminado y reporte de Sheets actualizado."); await cargar(); } catch (e) { setError(e.message); } }
     async function exportar() { setError(""); setMensaje(""); setExportando(true); try { const r = await solicitarAPI("/google-sheets/exportar", { method: "POST", body: JSON.stringify({}), tiempoMaximo: 30000 }); if (!r.correcto) throw new Error(r.datos.mensaje || r.datos.error); setMensaje(`${r.datos.mensaje} ${r.datos.pestañasActualizadas} pestañas y ${r.datos.celdasActualizadas} celdas confirmadas.`); } catch (e) { setError(e.message); } finally { setExportando(false); } }
     const visibles = filas.filter(f => !filtro || f.placa.includes(filtro.toUpperCase()));
     const campo = "w-full rounded-xl border border-slate-700 bg-[#0B0F19] px-4 py-3 text-sm text-white outline-none focus:border-orange-500";
